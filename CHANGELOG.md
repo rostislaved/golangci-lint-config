@@ -1,6 +1,13 @@
 Version history
 ==============
 
+### Version 1.4.0
+Changed:
+* golangci-lint: 2.14.0 -> 2.16.0
+* iface: enable unused (https://github.com/uudashr/iface/issues/60) and unusedmethod (https://github.com/uudashr/iface/issues/61) after upstream fixes
+* godoclint: enabled with the low-effort `basic` rule set
+* perfsprint: enabled with `strconcat` and `concat-loop` disabled; `strconv.FormatInt` suggestions are suppressed to keep the shorter `fmt.Sprint(v)` for `int64` formatting
+
 ### Version 1.3.0
 Changed:
 * golangci-lint: 2.12.2 -> 2.14.0
