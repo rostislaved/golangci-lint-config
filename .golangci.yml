@@ -1,4 +1,4 @@
-# supported golangci-lint version = 2.14.0
+# supported golangci-lint version = 2.16.0
 version: "2"
 linters:
   default: all
@@ -10,14 +10,12 @@ linters:
     - exhaustruct_v5 # Depends on the development approach.
     - funlen # Not the best code quality metric. Better use gocyclo, gocognit, maintidx. For example, table-driven tests will always be large.
     - gochecknoglobals # Does not allow adding exceptions (time.Date, regex.Must, etc). reassign with * configuration partially solves the problem https://github.com/tommy-muehle/go-mnd/issues/14
-    - godoclint # More suitable for libraries
     - ireturn # There are situations where returning interfaces is necessary: the factory pattern or some external libraries require it (ogen, otel)
     - lll # Rarely relevant with a large screen and auto-formatting enabled
-    - mnd # Does not support ignoring numbers via regular expressions. Cannot exclude expressions like 5*time.Second
+    - mnd # No per-argument exclusions for calls like decimal.NewFromFloat(0.208333), Round(2), SetRetryCount(3), runtime.Callers(2, ...), runtime.Caller(2), or duration arguments like 5*time.Second and 10*time.Minute.
     - nonamedreturns # named returns make the code more explicit in some cases (https://go.dev/doc/effective_go#named-results)
-    - perfsprint # A trade-off between performance and code clarity. In many cases clarity (readability) is preferable
     - testpackage # Depends on the development approach.
-    - varnamelen # Sometimes it is hard to find a good replacement for single-letter names. One option is _name, but it also looks ugly.
+    - varnamelen # Sometimes it is hard to find a good replacement for single-letter names.
     - wrapcheck # If the wrapping is not done via fmt.Errorf, the linter still complains
     - wsl # Deprecated. Linter kept because newer version has a new configuration format.
     - gomodguard # Deprecated. Linter kept because newer version has a new configuration format.
@@ -54,6 +52,12 @@ linters:
         - rangeValCopy
         - importShadow
 
+    godoclint:
+      # Default set of rules to enable.
+      # Possible values are: `basic`, `all` or `none`.
+      # Default: `basic` (enables `pkg-doc`, `single-pkg-doc`, `start-with-name`, and `deprecated`)
+      default: basic # consider enabling more checks
+
     gosec:
       excludes:
         - G705 # XSS via taint analysis # Can be handled by wrapping the response in JSON
@@ -65,14 +69,9 @@ linters:
       # Default: ["identical"]
       enable:
         - identical # Identifies interfaces in the same package that have identical method sets.
-
-        # disabled before fix: https://github.com/uudashr/iface/issues/60
-        #        - unused # Identifies interfaces that are not used anywhere in the same package where the interface is defined.
-
+        - unused # Identifies interfaces that are not used anywhere in the same package where the interface is defined.
         - opaque # Identifies functions that return interfaces, but the actual returned value is always a single concrete implementation.
-
-        # disabled before fix: https://github.com/uudashr/iface/issues/61
-        #        - unusedmethod # Detects interface methods that are never used anywhere in the same package where they are defined.
+        - unusedmethod # Detects interface methods that are never used anywhere in the same package where they are defined.
 
     nestif:
       min-complexity: 7
@@ -102,6 +101,19 @@ linters:
       # E.g, `return clone, fh.indexer.Update(clone)` will be considered as invalid.
       # Default: false
       detect-opposite: true
+
+    perfsprint:
+      # Optimizes into `err.Error()` even if it is only equivalent for non-nil errors.
+      # Default: false
+      err-error: false # Not true because autofix can turn fmt.Sptint(err) into err.Error() which will panic in case err == nil
+
+      # Optimizes into strings concatenation.
+      # Default: true
+      strconcat: false # looks different and can affect readability
+
+      # Enable/disable optimization of concat loop.
+      # Default: true
+      concat-loop: false # Not always needed optimization, but harms readability
 
     prealloc:
       # Report pre-allocation suggestions on for loops.
@@ -279,6 +291,10 @@ linters:
       - common-false-positives
 
     rules:
+      # Prefer the shorter fmt.Sprint(v) for int64 formatting. strconv.FormatInt(v, 10) requires an explicit base.
+      - linters: [perfsprint]
+        text: '^integer-format: .*strconv\.FormatInt$'
+
       # Allow os.Exit in main.go.
       - path: '(^|.*/)main\.go$'
         text: 'Do not terminate process from business code \(Allowed only in main\.go\)'
